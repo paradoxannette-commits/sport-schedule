@@ -115,7 +115,23 @@
       font-size: 14px;
       color: var(--muted);
       font-weight: 600;
-      margin-top: 4px;
+      margin-top: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .ch-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
     }
     .empty {
       text-align: center;
@@ -158,6 +174,25 @@
       return full;
     }
 
+    function channelButtons(ch) {
+      if (!ch) return "";
+      const low = ch.toLowerCase();
+      const btns = [];
+      if (low.includes("okko")) {
+        btns.push(`<a class="ch-btn" href="https://okko.tv/sport" target="_blank" rel="noopener">▶ Okko ↗</a>`);
+      }
+      if (low.includes("первый")) {
+        btns.push(`<a class="ch-btn" href="https://www.1tv.ru/live" target="_blank" rel="noopener">▶ Первый канал ↗</a>`);
+      }
+      if (low.includes("триколор")) {
+        btns.push(`<a class="ch-btn" href="https://kino.tricolor.tv/" target="_blank" rel="noopener">▶ Триколор ↗</a>`);
+      }
+      if (low.includes("матч")) {
+        btns.push(`<a class="ch-btn" href="https://kion.ru/tv" target="_blank" rel="noopener">▶ Kion (Матч ТВ) ↗</a>`);
+      }
+      return btns.length ? btns.join("") : `<span>📺 ${ch}</span>`;
+    }
+
     function render() {
       document.getElementById("filters").innerHTML = FILTERS.map(([k, lbl]) => `
         <button class="flt-btn ${filter === k ? "active" : ""}" onclick="setFilter('${k}')">${lbl}</button>
@@ -198,16 +233,17 @@
         );
         const op = nextStartedSameTour ? "0.42" : started ? "0.68" : "1";
         const subTime = nextStartedSameTour
-          ? `<span style="margin-left:8px;">· Прошло (${tm})</span>`
+          ? `<span>Прошло (${tm})</span>`
           : started
-            ? `<span style="margin-left:8px;">· Началось в ${tm}</span>`
+            ? `<span>Началось в ${tm}</span>`
             : "";
+        const chHtml = channelButtons(e.channel);
         html += `
           <div class="card" style="border-left-color: ${col}; opacity: ${op};">
             <div class="time">${tm}</div>
             <div class="info">
               <div class="ev-title">${e.title}</div>
-              ${(e.channel || subTime) ? `<div class="ev-ch">${e.channel ? "📺 " + e.channel : ""}${subTime}</div>` : ""}
+              ${(chHtml || subTime) ? `<div class="ev-ch">${chHtml}${subTime}</div>` : ""}
             </div>
           </div>
         `;
