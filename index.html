@@ -163,12 +163,19 @@
         <button class="flt-btn ${filter === k ? "active" : ""}" onclick="setFilter('${k}')">${lbl}</button>
       `).join("");
 
-      const nowMs = Date.now();
-      const cutoff = nowMs - 240 * 60000;
-      const list = EVENTS
-        .map((e) => ({ ...e, dt: new Date(e.start) }))
-        .filter((e) => !isNaN(e.dt) && e.dt.getTime() >= cutoff)
-        .filter((e) => filter === "all" || e.sport === filter);
+      const now = new Date();
+      const nowMs = now.getTime();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const allTodayAndFuture = EVENTS
+        .map((e) => {
+          const dt = new Date(e.start);
+          const tour = (e.title || "").split(":")[0].trim();
+          const dayKey = isNaN(dt) ? "" : dt.toLocaleDateString("ru-RU");
+          return { ...e, dt, tour, dayKey };
+        })
+        .filter((e) => !isNaN(e.dt) && e.dt.getTime() >= todayStart);
+
+      const list = allTodayAndFuture.filter((e) => filter === "all" || e.sport === filter);
 
       const box = document.getElementById("list");
       if (!list.length) {
@@ -179,23 +186,28 @@
       let html = "";
       let lastDay = "";
       for (const e of list) {
-        const dKey = e.dt.toLocaleDateString("ru-RU");
-        if (dKey !== lastDay) {
-          lastDay = dKey;
+        if (e.dayKey !== lastDay) {
+          lastDay = e.dayKey;
           html += `<div class="day-hdr">${dayLabel(e.dt)}</div>`;
         }
         const tm = e.dt.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
         const col = COLORS[e.sport] || "#38bdf8";
-        const isLive = nowMs >= e.dt.getTime();
+        const started = nowMs >= e.dt.getTime();
+        const nextStartedSameTour = started && allTodayAndFuture.some(
+          (o) => o.dayKey === e.dayKey && o.tour === e.tour && o.dt.getTime() > e.dt.getTime() && o.dt.getTime() <= nowMs
+        );
+        const op = nextStartedSameTour ? "0.42" : started ? "0.68" : "1";
+        const subTime = nextStartedSameTour
+          ? `<span style="margin-left:8px;">· Прошло (${tm})</span>`
+          : started
+            ? `<span style="margin-left:8px;">· Началось в ${tm}</span>`
+            : "";
         html += `
-          <div class="card" style="border-left-color: ${col};">
-            <div style="text-align:center; flex-shrink:0;">
-              <div class="time">${tm}</div>
-              ${isLive ? `<div style="font-size:11px; font-weight:800; color:#ef4444; margin-top:4px;">● ИДЁТ</div>` : ""}
-            </div>
+          <div class="card" style="border-left-color: ${col}; opacity: ${op};">
+            <div class="time">${tm}</div>
             <div class="info">
               <div class="ev-title">${e.title}</div>
-              ${e.channel ? `<div class="ev-ch">📺 ${e.channel}</div>` : ""}
+              ${(e.channel || subTime) ? `<div class="ev-ch">${e.channel ? "📺 " + e.channel : ""}${subTime}</div>` : ""}
             </div>
           </div>
         `;
