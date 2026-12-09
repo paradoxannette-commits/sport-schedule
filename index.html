@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Спорт трансляции</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <meta name="theme-color" content="#0f172a" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --pill-bg: #e2e8f0;
+      --primary: #0284c7;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --border: #334155;
+        --pill-bg: #334155;
+        --primary: #38bdf8;
+      }
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 32px;
+    }
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px 12px;
+    }
+    .top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .title { font-size: 22px; font-weight: 800; }
+    .updated { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .filters {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .filters::-webkit-scrollbar { display: none; }
+    .flt-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 9px 15px;
+      font-size: 15px;
+      font-weight: 700;
+      background: var(--pill-bg);
+      color: var(--text);
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .flt-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+    }
+    .wrap {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 12px 14px;
+    }
+    .day-hdr {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--primary);
+      margin: 18px 0 8px;
+      text-transform: capitalize;
+    }
+    .day-hdr:first-child { margin-top: 4px; }
+    .card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left-width: 6px;
+      border-radius: 16px;
+      padding: 13px 14px;
+      margin-bottom: 10px;
+    }
+    .time {
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .info { min-width: 0; flex: 1; }
+    .ev-title {
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .ev-ch {
+      font-size: 14px;
+      color: var(--muted);
+      font-weight: 600;
+      margin-top: 4px;
+    }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      font-size: 16px;
+      padding: 40px 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="top-row">
+      <div class="title">🏅 Спорт трансляции</div>
+      <div class="updated" id="updated">Загрузка...</div>
+    </div>
+    <div class="filters" id="filters"></div>
+  </div>
+  <div class="wrap" id="list"></div>
+
+  <script>
+    let EVENTS = [];
+    let filter = "all";
+
+    const COLORS = { fs: "#38bdf8", ski: "#22c55e", biathlon: "#f97316" };
+    const FILTERS = [
+      ["all", "Все"],
+      ["fs", "⛸️ Фигурка"],
+      ["ski", "⛷️ Лыжи"],
+      ["biathlon", "🎯 Биатлон"],
+    ];
+
+    function dayLabel(dt) {
+      const now = new Date();
+      const d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const d1 = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+      const diff = Math.round((d1 - d0) / 86400000);
+      const full = dt.toLocaleDateString("ru-RU", { weekday: "short", day: "numeric", month: "long" });
+      if (diff === 0) return "Сегодня · " + dt.toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
+      if (diff === 1) return "Завтра · " + dt.toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
+      return full;
+    }
+
+    function render() {
+      document.getElementById("filters").innerHTML = FILTERS.map(([k, lbl]) => `
+        <button class="flt-btn ${filter === k ? "active" : ""}" onclick="setFilter('${k}')">${lbl}</button>
+      `).join("");
+
+      const cutoff = Date.now() - 90 * 60000;
+      const list = EVENTS
+        .map((e) => ({ ...e, dt: new Date(e.start) }))
+        .filter((e) => !isNaN(e.dt) && e.dt.getTime() >= cutoff)
+        .filter((e) => filter === "all" || e.sport === filter);
+
+      const box = document.getElementById("list");
+      if (!list.length) {
+        box.innerHTML = `<div class="empty">Нет ближайших трансляций</div>`;
+        return;
+      }
+
+      let html = "";
+      let lastDay = "";
+      for (const e of list) {
+        const dKey = e.dt.toLocaleDateString("ru-RU");
+        if (dKey !== lastDay) {
+          lastDay = dKey;
+          html += `<div class="day-hdr">${dayLabel(e.dt)}</div>`;
+        }
+        const tm = e.dt.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+        const col = COLORS[e.sport] || "#38bdf8";
+        html += `
+          <div class="card" style="border-left-color: ${col};">
+            <div class="time">${tm}</div>
+            <div class="info">
+              <div class="ev-title">${e.title}</div>
+              ${e.channel ? `<div class="ev-ch">📺 ${e.channel}</div>` : ""}
+            </div>
+          </div>
+        `;
+      }
+      box.innerHTML = html;
+    }
+
+    function setFilter(f) {
+      filter = f;
+      render();
+    }
+
+    async function load() {
+      try {
+        const r = await fetch("events.json?t=" + Date.now());
+        const data = await r.json();
+        EVENTS = data.events || [];
+        if (data.updated_at) {
+          const u = new Date(data.updated_at);
+          document.getElementById("updated").textContent =
+            "Обновлено " + u.toLocaleDateString("ru-RU", { day: "numeric", month: "short" }) +
+            " " + u.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+        }
+        render();
+      } catch (e) {
+        document.getElementById("list").innerHTML = `<div class="empty">Не удалось загрузить расписание</div>`;
+      }
+    }
+    load();
+  </script>
+</body>
+</html>
