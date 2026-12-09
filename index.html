@@ -179,16 +179,15 @@
       const low = ch.toLowerCase();
       const btns = [];
       if (low.includes("okko")) {
-        btns.push(`<a class="ch-btn" href="https://okko.tv/sport" target="_blank" rel="noopener">▶ Okko ↗</a>`);
+        btns.push(`<a class="ch-btn" href="https://okko.tv/sport">▶ Okko ↗</a>`);
       }
       if (low.includes("первый")) {
-        btns.push(`<a class="ch-btn" href="https://www.1tv.ru/live" target="_blank" rel="noopener">▶ Первый канал ↗</a>`);
+        btns.push(`<a class="ch-btn" href="https://www.1tv.ru/live">▶ Первый канал ↗</a>`);
       }
       if (low.includes("триколор")) {
-        btns.push(`<a class="ch-btn" href="https://kino.tricolor.tv/" target="_blank" rel="noopener">▶ Триколор ↗</a>`);
-      }
-      if (low.includes("матч")) {
-        btns.push(`<a class="ch-btn" href="https://kion.ru/tv" target="_blank" rel="noopener">▶ Kion (Матч ТВ) ↗</a>`);
+        btns.push(`<a class="ch-btn" href="https://tricolorsport.ru/844">▶ Триколор Спорт ↗</a>`);
+      } else if (low.includes("матч")) {
+        btns.push(`<a class="ch-btn" href="https://kion.ru/tv">▶ Kion (Матч ТВ) ↗</a>`);
       }
       return btns.length ? btns.join("") : `<span>📺 ${ch}</span>`;
     }
