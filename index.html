@@ -163,7 +163,8 @@
         <button class="flt-btn ${filter === k ? "active" : ""}" onclick="setFilter('${k}')">${lbl}</button>
       `).join("");
 
-      const cutoff = Date.now() - 90 * 60000;
+      const nowMs = Date.now();
+      const cutoff = nowMs - 240 * 60000;
       const list = EVENTS
         .map((e) => ({ ...e, dt: new Date(e.start) }))
         .filter((e) => !isNaN(e.dt) && e.dt.getTime() >= cutoff)
@@ -185,9 +186,13 @@
         }
         const tm = e.dt.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
         const col = COLORS[e.sport] || "#38bdf8";
+        const isLive = nowMs >= e.dt.getTime();
         html += `
           <div class="card" style="border-left-color: ${col};">
-            <div class="time">${tm}</div>
+            <div style="text-align:center; flex-shrink:0;">
+              <div class="time">${tm}</div>
+              ${isLive ? `<div style="font-size:11px; font-weight:800; color:#ef4444; margin-top:4px;">● ИДЁТ</div>` : ""}
+            </div>
             <div class="info">
               <div class="ev-title">${e.title}</div>
               ${e.channel ? `<div class="ev-ch">📺 ${e.channel}</div>` : ""}
